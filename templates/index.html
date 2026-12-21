@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <img src="/static/images/race.jpg" alt="Пилот карта на повороте">
+    <div>
+        <h1>О клубе</h1>
+        <p>В клубе «Вираж» можно покататься на картах в Самаре и Тольятти.
+           Обе трассы находятся на открытом воздухе.</p>
+        <p>Есть заезды для детей и взрослых. Перед стартом инструктор выдаст шлем и объяснит, как управлять картом.</p>
+        <p><b>Режим работы</b> — ежедневно с 10:00 до 22:00.</p>
+        <a class="button" href="/tracks">Выбрать трассу</a>
+    </div>
+</div>
+
+<h2>Наши трассы</h2>
+<ul>
+    {% for track in tracks %}
+    <li><a href="/tracks/{{ track.id }}">{{ track.name }}</a> — {{ track.city }}, {{ track.length }} м</li>
+    {% endfor %}
+</ul>
+
+<h2>Стоимость заездов</h2>
+{% include "_tariffs.html" %}
+{% endblock %}

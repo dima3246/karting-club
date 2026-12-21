@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Цены{% endblock %}
+
+{% block content %}
+<h1>Цены на заезды</h1>
+<p>Цены одинаковы на обеих трассах и указаны за одного человека.</p>
+{% include "_tariffs.html" %}
+
+<h2>Описание тарифов</h2>
+{% for tariff in tariffs %}
+<p><b>{{ tariff.name }}.</b> {{ tariff.description }}
+   <a href="/booking?tariff_id={{ tariff.id }}">Записаться</a>
+</p>
+{% endfor %}
+{% endblock %}

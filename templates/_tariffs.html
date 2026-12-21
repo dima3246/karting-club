@@ -1,0 +1,14 @@
+<table>
+    <tr>
+        <th>Заезд</th>
+        <th>Время</th>
+        <th>Цена</th>
+    </tr>
+    {% for tariff in tariffs %}
+    <tr>
+        <td>{{ tariff.name }}</td>
+        <td>{{ tariff.minutes }} мин</td>
+        <td>{{ tariff.price }} ₽</td>
+    </tr>
+    {% endfor %}
+</table>

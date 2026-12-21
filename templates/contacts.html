@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Контакты{% endblock %}
+
+{% block content %}
+<h1>Контакты</h1>
+<p>Телефон — <a href="tel:+78462000000">+7 (846) 200-00-00</a></p>
+<p>Электронная почта — <a href="mailto:info@virazh.example">info@virazh.example</a></p>
+<p>Режим работы — ежедневно с 10:00 до 22:00.</p>
+
+<h2>Адреса трасс</h2>
+{% for track in tracks %}
+<p><a href="/tracks/{{ track.id }}">{{ track.name }}</a> — {{ track.city }}, {{ track.address }}</p>
+{% endfor %}
+<p>Адреса и контакты приведены для учебного примера.</p>
+{% endblock %}

@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Трассы{% endblock %}
+
+{% block content %}
+<h1>Трассы</h1>
+{% for track in tracks %}
+<div class="row">
+    <img src="/static/images/{{ track.image }}" alt="Трасса «{{ track.name }}»">
+    <div>
+        <h2>{{ track.name }}</h2>
+        <p>{{ track.city }}, длина трассы {{ track.length }} м.</p>
+        <p>{{ track.summary }}</p>
+        <a class="button" href="/tracks/{{ track.id }}">Подробнее</a>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

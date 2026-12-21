@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ track.name }}{% endblock %}
+
+{% block content %}
+<h1>Трасса «{{ track.name }}»</h1>
+<div class="row">
+    <img src="/static/images/{{ track.image }}" alt="Трасса «{{ track.name }}»">
+    <div>
+        <p><b>Адрес</b> — {{ track.city }}, {{ track.address }}</p>
+        <p><b>Длина трассы</b> — {{ track.length }} м</p>
+        <p>{{ track.summary }} {{ track.description }}</p>
+        {% include "_project_api.html" %}
+    </div>
+</div>
+
+<h2>Стоимость заездов</h2>
+{% include "_tariffs.html" %}
+<a class="button" href="/booking?track_id={{ track.id }}">Записаться на заезд</a>
+{% endblock %}
