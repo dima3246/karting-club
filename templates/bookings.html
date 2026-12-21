@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Бронирования{% endblock %}
+
+{% block content %}
+<h1>Бронирования</h1>
+<div style="overflow-x: auto">
+<table>
+    <tr>
+        <th>Клиент</th>
+        <th>Телефон</th>
+        <th>Трасса</th>
+        <th>Тариф</th>
+        <th>Карт</th>
+        <th>Дата</th>
+        <th>Время</th>
+        <th>Действие</th>
+    </tr>
+    {% for booking in bookings %}
+    <tr>
+        <td>{{ booking.name }}</td>
+        <td>{{ booking.phone }}</td>
+        <td>{{ booking.track }}</td>
+        <td>{{ booking.tariff }}</td>
+        <td>{{ booking.model }}</td>
+        <td>{{ booking.date }}</td>
+        <td>{{ booking.time }}</td>
+        <td>
+            {% if delete_id == booking.id|string %}
+            <form method="post" action="/bookings">
+                Удалить бронирование?
+                <button name="confirm" value="{{ booking.id }}">Да</button>
+                <a href="/bookings">Отмена</a>
+            </form>
+            {% else %}
+            <a href="/bookings?delete={{ booking.id }}">Удалить</a>
+            {% endif %}
+        </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8">Бронирований пока нет.</td></tr>
+    {% endfor %}
+</table>
+</div>
+{% endblock %}

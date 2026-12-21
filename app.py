@@ -19,6 +19,7 @@ init_db()
 # На нескольких страницах нужны одни и те же списки из базы.
 def get_tracks():
     db = connect_db()
+    # Выбираем все трассы по порядку.
     tracks = db.execute("SELECT * FROM tracks ORDER BY id").fetchall()
     db.close()
     return tracks
@@ -26,6 +27,7 @@ def get_tracks():
 
 def get_tariffs():
     db = connect_db()
+    # Сначала показываем самые дешёвые тарифы.
     tariffs = db.execute("SELECT * FROM tariffs ORDER BY price").fetchall()
     db.close()
     return tariffs
@@ -82,8 +84,17 @@ def contacts():
     return render_template("contacts.html", tracks=get_tracks())
 
 
+# Приводим номера с 8 и +7 к одному виду, чтобы не создавать дубликаты.
+def normalize_phone(phone):
+    for symbol in " ()-":
+        phone = phone.replace(symbol, "")
+    if phone.startswith("8"):
+        phone = "+7" + phone[1:]
+    return phone
+
+
 # Проверяем поля формы на сервере. Возвращаем текст ошибки или пустую строку.
-def check_booking(form, tracks, tariffs, now):
+def check_booking(form, tracks, tariffs, karts, now, db):
     name = form.get("name", "").strip()
     if len(name) < 2 or len(name) > 60:
         return "Введите имя длиной от 2 до 60 символов."
@@ -96,15 +107,10 @@ def check_booking(form, tracks, tariffs, now):
     phone = form.get("phone", "").strip()
     if len(phone) > 24:
         return "Номер телефона слишком длинный."
-    for symbol in " ()-":
-        phone = phone.replace(symbol, "")
-    if phone.startswith("+7"):
-        phone = phone[2:]
-    elif phone.startswith("8"):
-        phone = phone[1:]
-    else:
+    phone = normalize_phone(phone)
+    if not phone.startswith("+7"):
         return "Начните номер с +7 или 8."
-    if len(phone) != 10 or not phone.isascii() or not phone.isdigit():
+    if len(phone) != 12 or not phone.isascii() or not phone[2:].isdigit():
         return "После +7 или 8 должно быть 10 цифр."
 
     # Убеждаемся, что в базе есть выбранная трасса и тариф.
@@ -122,6 +128,14 @@ def check_booking(form, tracks, tariffs, now):
     if minutes == 0:
         return "Выберите тариф из списка."
 
+    # Проверяем выбор заново, даже если страницу открыли до поломки карта.
+    found = False
+    for kart in karts:
+        if str(kart["id"]) == form.get("kart_id"):
+            found = True
+    if not found:
+        return "Выберите исправный карт из списка."
+
     # Соединяем дату и время и проверяем, успеет ли заезд закончиться до закрытия.
     date = form.get("ride_date", "")
     time = form.get("ride_time", "")
@@ -135,6 +149,19 @@ def check_booking(form, tracks, tariffs, now):
         return "Выберите будущую дату и время."
     if start.hour < 10 or start.hour * 60 + start.minute + minutes > 22 * 60:
         return "Весь заезд должен пройти с 10:00 до 22:00."
+
+    # Находим другие заезды на этом карте в выбранный день.
+    rides = db.execute("""
+        SELECT bookings.time, tariffs.minutes
+        FROM bookings JOIN tariffs ON bookings.tariff_id = tariffs.id
+        WHERE bookings.kart_id = ? AND bookings.date = ?
+    """, (form["kart_id"], date)).fetchall()
+    end = start + timedelta(minutes=minutes)
+    for ride in rides:
+        ride_start = datetime.strptime(date + " " + ride["time"], "%Y-%m-%d %H:%M")
+        ride_end = ride_start + timedelta(minutes=ride["minutes"])
+        if start < ride_end and ride_start < end:
+            return "На это время карт уже занят. Выберите другой карт или время."
     return ""
 
 
@@ -142,6 +169,12 @@ def check_booking(form, tracks, tariffs, now):
 def booking():
     tracks = get_tracks()
     tariffs = get_tariffs()
+    db = connect_db()
+    if request.method == "POST":
+        # Пока проверяем и сохраняем заезд, другая запись подождёт.
+        db.execute("BEGIN IMMEDIATE")
+    # В форму попадают только исправные карты.
+    karts = db.execute("SELECT * FROM karts WHERE status = 'исправен' ORDER BY id").fetchall()
     # Обе трассы работают по самарскому времени.
     now = datetime.now(timezone(timedelta(hours=4))).replace(tzinfo=None)
     error = ""
@@ -150,14 +183,25 @@ def booking():
     form = request.args
     if request.method == "POST":
         form = request.form
-        error = check_booking(form, tracks, tariffs, now)
+        error = check_booking(form, tracks, tariffs, karts, now, db)
         if not error:
-            db = connect_db()
+            phone = normalize_phone(form["phone"].strip())
+            # Ищем клиента по телефону.
+            client = db.execute("SELECT id FROM clients WHERE phone = ?", (phone,)).fetchone()
+            if client is None:
+                # Для нового клиента берём id только что добавленной строки.
+                result = db.execute("INSERT INTO clients (name, phone) VALUES (?, ?)",
+                                    (form["name"].strip(), phone))
+                client_id = result.lastrowid
+            else:
+                client_id = client["id"]
+
+            # В заявке храним номера связанных записей, дату и время.
             db.execute("""
-                INSERT INTO bookings (name, phone, track_id, tariff_id, ride_date, ride_time)
+                INSERT INTO bookings (client_id, track_id, tariff_id, kart_id, date, time)
                 VALUES (?, ?, ?, ?, ?, ?)
-            """, (form["name"].strip(), form["phone"].strip(), form["track_id"],
-                  form["tariff_id"], form["ride_date"], form["ride_time"]))
+            """, (client_id, form["track_id"], form["tariff_id"], form["kart_id"],
+                  form["ride_date"], form["ride_time"]))
             db.commit()
             db.close()
 
@@ -165,8 +209,38 @@ def booking():
             flash("Вы записаны на заезд")
             return redirect("/booking")
 
-    return render_template("booking.html", tracks=tracks, tariffs=tariffs,
+    db.close()
+    return render_template("booking.html", tracks=tracks, tariffs=tariffs, karts=karts,
                            form=form, error=error, today=now.date())
+
+
+@app.route("/bookings", methods=["GET", "POST"])
+def bookings():
+    # Имена и телефоны можно просматривать только с этого компьютера.
+    if request.remote_addr not in ("127.0.0.1", "::1"):
+        return "Страница доступна только локально.", 403
+
+    db = connect_db()
+    if request.method == "POST":
+        # После подтверждения удаляем только заявку. Клиент остаётся в базе.
+        db.execute("DELETE FROM bookings WHERE id = ?", (request.form.get("confirm"),))
+        db.commit()
+        db.close()
+        return redirect("/bookings")
+
+    # JOIN подставляет данные клиента, трассы, тарифа и карта по их id.
+    rows = db.execute("""
+        SELECT bookings.id, clients.name, clients.phone, tracks.name AS track,
+               tariffs.name AS tariff, karts.model, bookings.date, bookings.time
+        FROM bookings
+        JOIN clients ON bookings.client_id = clients.id
+        JOIN tracks ON bookings.track_id = tracks.id
+        JOIN tariffs ON bookings.tariff_id = tariffs.id
+        JOIN karts ON bookings.kart_id = karts.id
+        ORDER BY bookings.date, bookings.time, bookings.id
+    """).fetchall()
+    db.close()
+    return render_template("bookings.html", bookings=rows, delete_id=request.args.get("delete"))
 
 
 if __name__ == "__main__":

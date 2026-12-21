@@ -42,6 +42,16 @@
         {% endfor %}
     </select>
 
+    <label for="kart">Карт</label>
+    <select id="kart" name="kart_id" required>
+        <option value="">Выберите карт</option>
+        {% for kart in karts %}
+        <option value="{{ kart.id }}" {% if form.get('kart_id') == kart.id|string %}selected{% endif %}>
+            {{ kart.model }}, {{ kart.power }} л. с.
+        </option>
+        {% endfor %}
+    </select>
+
     <label for="date">Дата</label>
     <input id="date" name="ride_date" type="date" required min="{{ today }}" value="{{ request.form.get('ride_date', '') }}">
 

@@ -4,17 +4,19 @@ import os
 # Библиотека requests отправляет HTTP-запросы к сервису погоды.
 import requests
 
-# При запуске читаем выбранный режим. Без настройки работает учебный пример.
+# По умолчанию получаем текущую погоду с Open-Meteo.
 # Для смены режима задаём API_MODE в PowerShell и перезапускаем сайт.
-MODE = os.getenv("API_MODE", "demo")
+MODE = os.getenv("API_MODE", "live")
 
 
-# В app.py мы берём latitude и longitude из полей lat и lon выбранной трассы.
+# Функция получает два числа из app.py. Это поля lat и lon выбранной трассы.
+# Она возвращает словарь, который Flask передаст в шаблон под именем extra.
 def weather(latitude, longitude):
     # Это адрес службы Open-Meteo. Для получения погоды ключ не нужен.
     url = "https://api.open-meteo.com/v1/forecast"
 
-    # Названия параметров берём из документации Open-Meteo.
+    # params — словарь параметров GET. Слева записаны имена для Open-Meteo,
+    # справа — значения из базы и название нужного показателя.
     params = {
         "latitude": latitude,         # Широта в градусах
         "longitude": longitude,       # Долгота в градусах
@@ -25,18 +27,22 @@ def weather(latitude, longitude):
     try:
         # Не отправляем запрос, если координаты выходят за допустимые пределы.
         if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+            # return сразу завершает функцию. Запрос с такими числами не уйдёт.
             return {"error": "Проверьте координаты трассы в базе."}
 
+        # Сравниваем строку из API_MODE с названием каждого режима по очереди.
         if MODE == "demo":
             # Подставляем пример в том же формате, что и ответ сервиса.
             # Интернет не нужен. В шаблоне будет пометка «Учебный пример».
             data = {"current": {"temperature_2m": 0.0}}
 
+        # В режиме offline проверяем, что увидит посетитель при долгом ожидании.
         elif MODE == "offline":
             # Сами вызываем ошибку ожидания, чтобы проверить сайт без сети.
             # Управление сразу перейдёт к except requests.Timeout.
             raise requests.Timeout()
 
+        # Только в режиме live программа обращается к настоящему сервису.
         elif MODE == "live":
             # requests.get отправляет запрос GET с сервера Flask.
             # Библиотека сама добавит параметры к адресу после знака вопроса.
@@ -59,15 +65,18 @@ def weather(latitude, longitude):
             return {"error": "Укажите режим API_MODE: demo, live или offline."}
 
         # В словаре data находим раздел current, а в нём поле temperature_2m.
+        # Например, из {"current": {"temperature_2m": -3.5}} получим число -3.5.
         temperature = data["current"]["temperature_2m"]
 
         # Принимаем целые и дробные числа. Ноль тоже бывает температурой.
         # Отдельно отклоняем явно невозможные значения, в том числе бесконечность.
         if type(temperature) not in (int, float) or not -100 <= temperature <= 70:
+            # Передаём управление в обработчик ValueError внизу функции.
             raise ValueError()
 
         # Возвращаем результат в app.py. Шаблон использует флаг demo,
         # чтобы отличить учебное значение от показаний Open-Meteo.
+        # Выражение MODE == "demo" даёт True для примера и False для live.
         return {"temperature": temperature, "demo": MODE == "demo"}
 
     except requests.Timeout:
