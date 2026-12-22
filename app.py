@@ -175,7 +175,7 @@ def booking():
         db.execute("BEGIN IMMEDIATE")
     # В форму попадают только исправные карты.
     karts = db.execute("SELECT * FROM karts WHERE status = 'исправен' ORDER BY id").fetchall()
-    # Обе трассы работают по самарскому времени.
+    # Во всех трёх городах местное время — UTC+4.
     now = datetime.now(timezone(timedelta(hours=4))).replace(tzinfo=None)
     error = ""
 
