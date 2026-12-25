@@ -1,0 +1,28 @@
+-- Только вымышленные данные для автоматических тестов.
+INSERT INTO "users" VALUES(1,'client','scrypt:32768:8:1$YjtmscXanDbvRrQE$dd4ed18ab7b199df5269063d4d6c69bd9ebf6190c6a6610dec6abd1af802e1980ee5bc1db601f8fef84a9b460d166e74a4a9a5374cd89682411eb3aa02f6b8e3','Иван Орлов','client',1);
+INSERT INTO "users" VALUES(2,'staff','scrypt:32768:8:1$2G6vgPrrj1462POv$608b639a035b359b3b9ca989f2faa83179e3a08cc91bcfcf4654bda841ce13dafdac87241348bf5052b2b4b9a56efc6edc6013e331c3b6b8280d2d1c2ff7d02a','Олег Серов','staff',1);
+INSERT INTO "users" VALUES(3,'admin','scrypt:32768:8:1$Kze3NfEoR88DVO86$1b713c36112fbf182d78401f90086b2d65274ce191da5d34bd4f4e2d0182024b77c22bf3996b4ec364dd9a4e98a986e8c1db1b0fb5c81d9c7da4c8923ae4b164','Анна Белова','admin',1);
+INSERT INTO "clients" VALUES(1,1,'+70000000001');
+INSERT INTO "tracks" VALUES(1,'Волжская','Самара','Московское шоссе, 18-й км',850,'Широкая трасса с плавными поворотами и длинной прямой.','На старте удобно привыкнуть к управлению. После прямой идёт связка поворотов, где можно потренироваться выбирать траекторию. Со зрительской площадки видна вся трасса.','samara.jpg',53.2786,50.2632);
+INSERT INTO "tracks" VALUES(2,'Лесная','Тольятти','Лесопарковое шоссе, 12',1100,'Скоростная трасса у леса с крутыми шпильками и перепадами высот.','После разгона на стартовой прямой нужно притормозить перед узким поворотом. На дальней части круга два поворота подряд сменяются коротким подъёмом к финишу.','togliatti.jpg',53.4792,49.3651);
+INSERT INTO "tracks" VALUES(3,'Парковая','Ижевск','ул. Кирова, 8, у входа в парк',950,'Извилистая трасса с широким стартовым поворотом и короткими прямыми.','В середине круга за левым поворотом сразу идёт правый. Ближе к финишу трасса расширяется, и здесь удобно обгонять.','izhevsk.jpg',56.861,53.1763);
+INSERT INTO "tariffs" VALUES(1,'Детский',10,600,'Для юных пилотов. Инструктор подберёт детский карт и покажет, как им управлять.','детский');
+INSERT INTO "tariffs" VALUES(2,'Взрослый',10,900,'Один заезд на взрослом карте. Подходит для первого знакомства с трассой.','взрослый');
+INSERT INTO "tariffs" VALUES(3,'Двойной',20,1600,'Двадцать минут на взрослом карте для одного пилота.','взрослый');
+INSERT INTO "karts" VALUES(1,'Sodi LR5',5,1,'детский');
+INSERT INTO "karts" VALUES(2,'Sodi RT8',9,1,'взрослый');
+INSERT INTO "karts" VALUES(3,'Dino Leisure',6,1,'взрослый');
+INSERT INTO "karts" VALUES(4,'Sodi LR5',5,2,'детский');
+INSERT INTO "karts" VALUES(5,'Sodi RT8',9,2,'взрослый');
+INSERT INTO "karts" VALUES(6,'Dino Leisure',6,2,'взрослый');
+INSERT INTO "karts" VALUES(7,'Sodi LR5',5,3,'детский');
+INSERT INTO "karts" VALUES(8,'Sodi RT8',9,3,'взрослый');
+INSERT INTO "karts" VALUES(9,'Dino Leisure',6,3,'взрослый');
+INSERT INTO "bookings" VALUES(1,1,2,2,'2026-09-10 14:00',10,900,'Завершена');
+INSERT INTO "bookings" VALUES(2,1,5,3,'2026-09-12 11:00',20,1600,'Завершена');
+INSERT INTO "rides" VALUES(1,1,2,'2026-09-10 14:10');
+INSERT INTO "rides" VALUES(2,2,2,'2026-09-12 11:20');
+INSERT INTO "payments" VALUES(1,1,2,900,'2026-09-10 14:00');
+INSERT INTO "payments" VALUES(2,2,2,1600,'2026-09-12 11:00');
+INSERT INTO "maintenance" VALUES(1,9,2,'Замена шин','2026-09-14 10:00',NULL);
+INSERT INTO "reviews" VALUES(1,1,5,'Понравилась длинная прямая на Волжской!');

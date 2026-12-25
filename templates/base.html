@@ -7,22 +7,32 @@
     <link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-    <header>
-        <strong>Картинг-клуб «Вираж»</strong>
-        <nav>
-            <a href="/">Главная</a>
-            <a href="/tracks">Трассы</a>
-            <a href="/prices">Цены</a>
-            <a href="/booking">Запись на заезд</a>
-            <a href="/bookings">Бронирования</a>
-            <a href="/contacts">Контакты</a>
-        </nav>
-    </header>
-
-    <main>
-        {% block content %}{% endblock %}
-    </main>
-
-    <footer>Картинг-клуб «Вираж»</footer>
+<header>
+    <a class="brand" href="/">Картинг-клуб «Вираж»</a>
+    <nav>
+        <a href="/">Главная</a>
+        <a href="/tracks">Трассы</a>
+        <a href="/prices">Цены</a>
+        <a href="/contacts">Контакты</a>
+        {% if not g.user or g.user.role == 'client' %}<a href="/booking">Запись на заезд</a>{% endif %}
+        {% if not g.user %}<a href="/login">Войти</a>{% endif %}
+    </nav>
+</header>
+{% if g.user %}
+<nav class="account">
+    <b>{{ g.user.name }}</b>
+    <a href="/bookings">{{ 'Мои заезды' if g.user.role == 'client' else 'Расписание' }}</a>
+    {% if g.user.role != 'client' %}<a href="/garage">Парк картов</a>{% endif %}
+    {% if g.user.role == 'admin' %}<a href="/admin">Управление</a>{% endif %}
+    <form method="post" action="/logout">{{ csrf() }}<button class="link">Выйти</button></form>
+</nav>
+{% endif %}
+<main>
+    {% for kind, text in get_flashed_messages(with_categories=true) %}
+        <p class="notice {{ kind }}" role="alert">{{ text }}</p>
+    {% endfor %}
+    {% block content %}{% endblock %}
+</main>
+<footer>Картинг-клуб «Вираж» · Ежедневно с 10:00 до 22:00</footer>
 </body>
 </html>

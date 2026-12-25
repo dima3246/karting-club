@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Регистрация' if register else 'Вход' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Регистрация' if register else 'Вход в клуб' }}</h1>
+<p>Для записи на заезд нужен личный кабинет. В учебной версии используйте вымышленные данные.</p>
+<form class="booking" method="post">
+    {{ csrf() }}
+    {% if register %}
+    <label>Имя и фамилия<input name="name" required minlength="2" maxlength="60" value="{{ request.form.get('name','') }}"></label>
+    <label>Телефон<input name="phone" type="tel" placeholder="+7 000 000-00-00" required value="{{ request.form.get('phone','') }}"></label>
+    {% endif %}
+    <label>Логин<input name="login" required minlength="3" maxlength="30" value="{{ request.form.get('login','') }}"></label>
+    <label>Пароль<input type="password" name="password" required minlength="6" maxlength="80"></label>
+    <button>{{ 'Зарегистрироваться' if register else 'Войти' }}</button>
+</form>
+{% if register %}<a href="/login">У меня уже есть аккаунт</a>
+{% else %}<a href="/register">Зарегистрироваться</a>{% endif %}
+{% endblock %}

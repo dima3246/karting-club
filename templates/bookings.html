@@ -1,44 +1,50 @@
 {% extends "base.html" %}
-{% block title %}Бронирования{% endblock %}
-
+{% block title %}Заезды{% endblock %}
+{% macro action(b, command, label) %}
+<form method="post" action="/bookings/{{ b.id }}/{{ command }}" {% if command == 'cancel' %}onsubmit="return confirm('Отменить запись № {{ b.id }}?')"{% endif %}>
+    {{ csrf() }}<button class="{{ 'link' if command == 'cancel' }}">{{ label }}</button>
+</form>
+{% endmacro %}
 {% block content %}
-<h1>Бронирования</h1>
-<div style="overflow-x: auto">
-<table>
-    <tr>
-        <th>Клиент</th>
-        <th>Телефон</th>
-        <th>Трасса</th>
-        <th>Тариф</th>
-        <th>Карт</th>
-        <th>Дата</th>
-        <th>Время</th>
-        <th>Действие</th>
-    </tr>
-    {% for booking in bookings %}
-    <tr>
-        <td>{{ booking.name }}</td>
-        <td>{{ booking.phone }}</td>
-        <td>{{ booking.track }}</td>
-        <td>{{ booking.tariff }}</td>
-        <td>{{ booking.model }}</td>
-        <td>{{ booking.date }}</td>
-        <td>{{ booking.time }}</td>
-        <td>
-            {% if delete_id == booking.id|string %}
-            <form method="post" action="/bookings">
-                Удалить бронирование?
-                <button name="confirm" value="{{ booking.id }}">Да</button>
-                <a href="/bookings">Отмена</a>
-            </form>
-            {% else %}
-            <a href="/bookings?delete={{ booking.id }}">Удалить</a>
-            {% endif %}
-        </td>
-    </tr>
-    {% else %}
-    <tr><td colspan="8">Бронирований пока нет.</td></tr>
-    {% endfor %}
-</table>
-</div>
+{% set client = g.user.role == 'client' %}
+<h1>{{ 'Мои заезды' if client else 'Расписание заездов' }}</h1>
+{% if client %}<p>{{ g.user.phone }} · <a href="/booking">Записаться на заезд</a></p>{% endif %}
+<form method="get" class="filters">
+    <label>Трасса<select name="track">
+        <option value="">Все трассы</option>
+        {% for t in tracks %}<option value="{{ t.id }}" {{ 'selected' if request.args.track == t.id|string }}>{{ t.name }}</option>{% endfor %}
+    </select></label>
+    <label>Дата<input type="date" name="day" value="{{ request.args.day }}"></label>
+    <button>Показать</button><a href="/bookings">Сбросить</a>
+</form>
+{% for b in rows %}
+<article>
+    <span class="status {{ b.status }}">{{ b.status }}</span>
+    <h2>№ {{ b.id }} · {{ b.start[8:10] }}.{{ b.start[5:7] }}.{{ b.start[:4] }} в {{ b.start[11:] }} · {{ b.track }}</h2>
+    {% if not client %}<p><b>{{ b.name }}</b> · {{ b.phone }}</p>{% endif %}
+    <p>{{ b.model }} · {{ b.tariff }}, {{ b.minutes }} мин · {{ b.price }} ₽
+       {% if b.paid %} · Оплачено{% elif b.status != 'Отменена' %} · Без оплаты{% endif %}</p>
+    <div class="actions">
+    {% if b.status in ['Новая','Подтверждена'] %}
+        {% if client and not b.paid and b.start > current %}<a href="/booking/{{ b.id }}">Перенести</a>{% endif %}
+        {% if not client %}
+            {% if b.status == 'Новая' %}{{ action(b,'confirm','Подтвердить') }}
+            {% elif not b.paid %}{{ action(b,'pay','Отметить оплату') }}
+            {% else %}{{ action(b,'finish','Завершить заезд') }}{% endif %}
+        {% endif %}
+        {% if not b.paid and (not client or b.start > current) %}{{ action(b,'cancel','Отменить запись') }}{% endif %}
+    {% elif b.rating %}<p>Оценка {{ b.rating }} из 5 · {{ b.comment }}</p>
+    {% elif client and b.status == 'Завершена' %}
+    <details><summary>Оставить отзыв</summary>
+        <form method="post" action="/bookings/{{ b.id }}/review">
+            {{ csrf() }}
+            <label>Оценка<select name="rating">{% for n in [5,4,3,2,1] %}<option>{{ n }}</option>{% endfor %}</select></label>
+            <label>Отзыв о трассе<textarea name="comment" required maxlength="300"></textarea></label>
+            <button>Опубликовать</button>
+        </form>
+    </details>
+    {% endif %}
+    </div>
+</article>
+{% else %}<p>Записей пока нет.</p>{% endfor %}
 {% endblock %}

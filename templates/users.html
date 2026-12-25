@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Пользователи{% endblock %}
+{% block content %}
+<a href="/admin">Управление</a>
+<h1>Пользователи</h1>
+<div class="scroll"><table>
+<tr><th>Имя</th><th>Логин</th><th>Роль</th><th>Доступ</th></tr>
+{% for u in rows %}
+<tr><td>{{ u.name }}</td><td>{{ u.login }}</td><td>{{ roles[u.role] }}</td>
+<td>{% if u.role != 'admin' %}<form method="post">{{ csrf() }}<button class="link" name="toggle" value="{{ u.id }}">{{ 'Заблокировать' if u.active else 'Разблокировать' }}</button></form>{% else %}Открыт{% endif %}</td></tr>
+{% endfor %}</table></div>
+<h2>Добавить сотрудника</h2>
+<form method="post" class="booking">{{ csrf() }}
+    <label>Имя<input name="name" required maxlength="60"></label>
+    <label>Логин<input name="login" required minlength="3" maxlength="30"></label>
+    <label>Пароль<input type="password" name="password" minlength="6" maxlength="80" required></label>
+    <button>Добавить</button>
+</form>
+{% endblock %}

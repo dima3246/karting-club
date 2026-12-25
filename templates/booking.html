@@ -1,63 +1,43 @@
 {% extends "base.html" %}
 {% block title %}Запись на заезд{% endblock %}
-
 {% block content %}
-<h1>Запись на заезд</h1>
-
-{% for message in get_flashed_messages() %}
-<p><b>{{ message }}</b>. Заявка сохранена.</p>
-{% endfor %}
-
-<p>Заезды проходят с 10:00 до 22:00 по местному времени.</p>
-
-{% if error %}
-<p class="error" role="alert">{{ error }}</p>
-{% endif %}
-
-<form method="post" class="booking">
-    <label for="name">Имя</label>
-    <input id="name" name="name" required minlength="2" maxlength="60" value="{{ request.form.get('name', '') }}">
-
-    <label for="phone">Номер телефона</label>
-    <input id="phone" name="phone" type="tel" placeholder="+7 900 000-00-00" required maxlength="24"
-           value="{{ request.form.get('phone', '') }}">
-
-    <label for="track">Трасса</label>
-    <select id="track" name="track_id" required>
-        <option value="">Выберите трассу</option>
-        {% for track in tracks %}
-        <option value="{{ track.id }}" {% if form.get('track_id') == track.id|string %}selected{% endif %}>
-            {{ track.name }} ({{ track.city }})
-        </option>
-        {% endfor %}
-    </select>
-
-    <label for="tariff">Тариф</label>
-    <select id="tariff" name="tariff_id" required>
-        <option value="">Выберите тариф</option>
-        {% for tariff in tariffs %}
-        <option value="{{ tariff.id }}" {% if form.get('tariff_id') == tariff.id|string %}selected{% endif %}>
-            {{ tariff.name }}, {{ tariff.minutes }} мин, {{ tariff.price }} ₽
-        </option>
-        {% endfor %}
-    </select>
-
-    <label for="kart">Карт</label>
-    <select id="kart" name="kart_id" required>
-        <option value="">Выберите карт</option>
-        {% for kart in karts %}
-        <option value="{{ kart.id }}" {% if form.get('kart_id') == kart.id|string %}selected{% endif %}>
-            {{ kart.model }}, {{ kart.power }} л. с.
-        </option>
-        {% endfor %}
-    </select>
-
-    <label for="date">Дата</label>
-    <input id="date" name="ride_date" type="date" required min="{{ today }}" value="{{ request.form.get('ride_date', '') }}">
-
-    <label for="time">Время</label>
-    <input id="time" name="ride_time" type="time" required min="10:00" max="21:50" value="{{ request.form.get('ride_time', '') }}">
-
-    <button type="submit">Записаться на заезд</button>
+<h1>{{ 'Перенос записи № ' ~ old.id if old else 'Запись на заезд' }}</h1>
+<p>Заезды проходят с 10:00 до 22:00. Время местное. Для смены даты или тарифа обновите список.</p>
+<form method="get" class="filters">
+    <label>Трасса<select name="track_id">
+        {% for t in tracks %}<option value="{{ t.id }}" {{ 'selected' if t.id == track_id }}>{{ t.name }} · {{ t.city }}</option>{% endfor %}
+    </select></label>
+    <label>Тариф<select name="tariff_id">
+        {% for f in tariffs %}<option value="{{ f.id }}" {{ 'selected' if f.id == tariff.id }}>{{ f.name }} · {{ f.minutes }} мин · {{ f.price }} ₽</option>{% endfor %}
+    </select></label>
+    <label>Дата<input type="date" name="day" required min="{{ today }}" value="{{ day }}"></label>
+    <button>Показать время</button>
 </form>
+<section id="choices">
+<h2>{{ selected_track.name }} · {{ day.strftime('%d.%m.%Y') }}</h2>
+<p>{{ tariff.name }} заезд, {{ tariff.minutes }} мин за {{ tariff.price }} ₽. Выберите свободное время начала заезда.</p>
+{% for k in karts %}
+<form method="post" class="slot">
+    {{ csrf() }}
+    {% for key,value in [('track_id',track_id),('tariff_id',tariff.id),('day',day),('kart_id',k.id),('minutes',tariff.minutes),('price',tariff.price)] %}
+        <input type="hidden" name="{{ key }}" value="{{ value }}">
+    {% endfor %}
+    <div><b>{{ k.model }}</b><br>{{ k.kind }}, {{ k.power }} л. с.</div>
+    {% if slots[k.id] %}
+    <label>Начало<select name="time" required>
+        <option value="">Выберите время</option>
+        {% for time in slots[k.id] %}<option>{{ time }}</option>{% endfor %}
+    </select></label>
+    <button>{{ 'Перенести запись' if old else 'Записаться' }}</button>
+    {% else %}На эту дату нет свободного времени.{% endif %}
+</form>
+{% else %}<p>Подходящих картов нет. Попробуйте другую трассу или тариф.</p>{% endfor %}
+</section>
+{% if old %}<a href="/bookings">Оставить прежнюю запись</a>{% endif %}
+<script>
+    // После изменения фильтра прячем старое время до обновления списка.
+    document.querySelector('.filters').onchange = function () {
+        document.querySelector('#choices').hidden = true;
+    };
+</script>
 {% endblock %}

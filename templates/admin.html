@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Управление{% endblock %}
+{% block content %}
+<h1>Управление клубом</h1>
+<nav><a href="/edit/tracks">Трассы</a><a href="/edit/tariffs">Тарифы</a><a href="/edit/karts">Карты</a><a href="/users">Пользователи</a></nav>
+<h2>Выручка за всё время</h2>
+<table><tr><th>Трасса</th><th>Оплат</th><th>Сумма</th></tr>
+{% for name,count,total in revenue %}<tr><td>{{ name }}</td><td>{{ count }}</td><td>{{ total }} ₽</td></tr>{% endfor %}
+</table>
+<p>Клиентов с двумя и более завершёнными заездами — <b>{{ regulars }}</b>.</p>
+<h2>Популярность тарифов</h2>
+<table><tr><th>Тариф</th><th>Завершено заездов</th></tr>
+{% for name,count in popular %}<tr><td>{{ name }}</td><td>{{ count }}</td></tr>{% endfor %}</table>
+<details><summary>Время работы картов</summary>
+<table><tr><th>Город</th><th>Карт</th><th>Минут на трассе</th></tr>
+{% for city,model,minutes in usage %}<tr><td>{{ city }}</td><td>{{ model }}</td><td>{{ minutes }}</td></tr>{% endfor %}</table>
+</details>
+{% endblock %}

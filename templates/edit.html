@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+{% macro field(key,label,type='text',step='1') %}
+<label>{{ label }}<input name="{{ key }}" type="{{ type }}" required maxlength="500" value="{{ item[key] }}"
+{% if type == 'number' %} step="{{ step }}" {% if step != 'any' %}min="{{ step }}"{% endif %}{% endif %}></label>
+{% endmacro %}
+{% block content %}
+<a href="/admin">Управление</a>
+<h1>{{ title }}</h1>
+<div class="columns">
+<div><h2>Выберите для изменения</h2>
+{% for row in rows %}
+<p><a href="/edit/{{ section }}/{{ row.id }}">
+{% if section == 'karts' %}{{ row.model }} · {% for t in tracks if t.id == row.track_id %}{{ t.name }}{% endfor %}
+{% else %}{{ row.name }}{% if section == 'tariffs' %} · {{ row.price }} ₽{% endif %}{% endif %}</a></p>
+{% endfor %}
+{% if item %}<a href="/edit/{{ section }}">+ Добавить запись</a>{% endif %}
+</div>
+<form method="post" class="booking">
+<h2>{{ 'Изменение записи' if item else 'Новая запись' }}</h2>
+{{ csrf() }}
+{% if section == 'karts' %}
+    {{ field('model','Модель или бортовой номер') }}
+    {{ field('power','Мощность, л. с.','number') }}
+    <label>Трасса<select name="track_id">{% for t in tracks %}<option value="{{ t.id }}" {{ 'selected' if item.track_id == t.id }}>{{ t.name }}</option>{% endfor %}</select></label>
+{% else %}
+    {{ field('name','Название') }}
+    {% if section == 'tracks' %}
+        {{ field('city','Город') }}{{ field('address','Адрес') }}{{ field('length','Длина, м','number') }}
+        {{ field('lat','Широта','number','any') }}{{ field('lon','Долгота','number','any') }}
+        <label>Фотография<select name="image">{% for file in ['race.jpg','samara.jpg','togliatti.jpg','izhevsk.jpg'] %}<option {{ 'selected' if item.image == file }}>{{ file }}</option>{% endfor %}</select></label>
+        {{ field('summary','Кратко о трассе') }}
+    {% else %}
+        {{ field('price','Цена, ₽','number') }}{{ field('minutes','Длительность, от 10 до 120 минут','number','10') }}
+    {% endif %}
+    <label>Описание<textarea name="description" rows="4" maxlength="500" required>{{ item.description }}</textarea></label>
+{% endif %}
+{% if section != 'tracks' %}
+    <label>Тип карта<select name="kind">{% for k in ['взрослый','детский'] %}<option {{ 'selected' if item.kind == k }}>{{ k }}</option>{% endfor %}</select></label>
+{% endif %}
+<button>Сохранить</button></form>
+</div>
+{% endblock %}

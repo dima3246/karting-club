@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Парк картов{% endblock %}
+{% block content %}
+<h1>Парк картов</h1>
+<p>Во время ремонта карт нельзя выбрать для записи.</p>
+{% for k in rows %}
+{% if loop.changed(k.name) %}<h2>{{ k.name }}</h2>{% endif %}
+<form method="post" class="slot">
+    {{ csrf() }}<input type="hidden" name="kart" value="{{ k.id }}">
+    <div><b>{{ k.model }}</b> · {{ k.power }} л. с.<br>{{ k.kind }}</div>
+    {% if k.reason %}<span>На ремонте · {{ k.reason }}</span><button name="action" value="return">Вернуть в парк</button>
+    {% else %}<input name="reason" aria-label="Причина ремонта" placeholder="Причина ремонта" required maxlength="100">
+    <button name="action" value="repair" class="link">На ремонт</button>{% endif %}
+</form>
+{% endfor %}
+{% endblock %}

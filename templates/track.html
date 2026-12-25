@@ -15,5 +15,7 @@
 
 <h2>Стоимость заездов</h2>
 {% include "_tariffs.html" %}
-<a class="button" href="/booking?track_id={{ track.id }}">Записаться на заезд</a>
+{% if not g.user or g.user.role == "client" %}<a class="button" href="/booking?track_id={{ track.id }}">Записаться на заезд</a>{% endif %}
+{% if reviews %}<h2>Отзывы о трассе</h2>{% for v in reviews %}<p><b>{{ v.rating }} из 5</b> · {{ v.comment }}</p>{% endfor %}{% endif %}
 {% endblock %}
+

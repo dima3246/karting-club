@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Действие недоступно{% endblock %}
+{% block content %}
+<h1>Действие недоступно</h1>
+<p>{{ message }}</p>
+<a href="{{ '/bookings' if g.user else '/login' }}">{{ 'Вернуться к записям' if g.user else 'Войти снова' }}</a>
+{% endblock %}
